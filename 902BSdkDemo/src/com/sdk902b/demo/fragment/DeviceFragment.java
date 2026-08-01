@@ -177,14 +177,18 @@ public class DeviceFragment extends BaseFragment {
 		if (v == btnConnectDevice) {
 			Object tag = v.getTag();
 			if (tag == null || "connect".equals(tag)) {
-				if (!BleHelper.getInstance(mActivity).isBluetoothOpen()) {
-					Intent enabler = new Intent(
-							BluetoothAdapter.ACTION_REQUEST_ENABLE);
-					startActivityForResult(enabler, BleHelper.REQCODE_OPEN_BT);
+				if (mActivity.checkBluetoothPermission()) {
+					if (!BleHelper.getInstance(mActivity).isBluetoothOpen()) {
+						Intent enabler = new Intent(
+								BluetoothAdapter.ACTION_REQUEST_ENABLE);
+						startActivityForResult(enabler, BleHelper.REQCODE_OPEN_BT);
+					} else {
+						Intent intent = new Intent(mActivity,
+								SearchBleDeviceActivity.class);
+						startActivity(intent);
+					}
 				} else {
-					Intent intent = new Intent(mActivity,
-							SearchBleDeviceActivity.class);
-					startActivity(intent);
+					mActivity.requestBluetoothPermissions();
 				}
 			} else {// 断开设备
 				getDeviceHelper().disconnect();

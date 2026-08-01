@@ -10,22 +10,19 @@ import com.sdk902b.demo.util.BleDeviceNameUtil;
 import com.sdk902b.demo.util.LogUtil;
 import com.sleepace.sdk.core.nox.domain.BleNoxDeviceInfo;
 import com.sleepace.sdk.domain.BleDevice;
+import com.sleepace.sdk.interfs.IBleScanCallback;
 import com.sleepace.sdk.interfs.IResultCallback;
 import com.sleepace.sdk.manager.CallbackData;
-import com.sleepace.sdk.manager.DeviceType;
 import com.sleepace.sdk.manager.ble.BleHelper;
 
 import android.Manifest;
 import android.app.ProgressDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
 import android.support.v4.app.ActivityCompat;
 import android.support.v4.content.ContextCompat;
 import android.text.TextUtils;
@@ -51,23 +48,19 @@ public class SearchBleDeviceActivity extends BaseActivity {
     private LayoutInflater inflater;
     private BleAdapter adapter;
 
-    private final Handler mHandler = new Handler();
-	private int scanTime = 6 * 1000;
-	private boolean mScanning;
-    
-    private RotateAnimation animation;
-    private BluetoothManager mBluetoothManager;
-	private BluetoothAdapter mBluetoothAdapter;
-	private ProgressDialog progressDialog;
-	private BleDevice device;
-	private View vLine;
+    private boolean mScanning;
 
-	
+    private RotateAnimation animation;
+    private ProgressDialog progressDialog;
+    private BleDevice device;
+    private View vLine;
+    private BleHelper bleHelper;
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mBluetoothManager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
-        mBluetoothAdapter = mBluetoothManager.getAdapter();
+        bleHelper = BleHelper.getInstance(this);
         setContentView(R.layout.activity_search_ble);
         findView();
         initListener();
@@ -76,7 +69,7 @@ public class SearchBleDeviceActivity extends BaseActivity {
 
 
     public void findView() {
-    	super.findView();
+        super.findView();
         vRefresh = findViewById(R.id.layout_refresh);
         tvRefresh = (TextView) findViewById(R.id.tv_refresh);
         ivRefresh = (ImageView) findViewById(R.id.iv_refresh);
@@ -85,7 +78,7 @@ public class SearchBleDeviceActivity extends BaseActivity {
     }
 
     public void initListener() {
-    	super.initListener();
+        super.initListener();
         vRefresh.setOnClickListener(this);
         listView.setOnItemClickListener(onItemClickListener);
     }
@@ -97,24 +90,24 @@ public class SearchBleDeviceActivity extends BaseActivity {
         animation.setDuration(2000);//设置动画持续时间
         animation.setRepeatCount(Animation.INFINITE);
         animation.setInterpolator(new LinearInterpolator());
-        
+
         tvTitle.setText(R.string.search_ble);
         adapter = new BleAdapter();
         listView.setAdapter(adapter);
-        
+
         progressDialog = new ProgressDialog(this);
-        progressDialog.setIcon(android.R.drawable.ic_dialog_info);
+//        progressDialog.setIcon(android.R.drawable.ic_dialog_info);
         progressDialog.setMessage(getString(R.string.connect_device));
         progressDialog.setCancelable(false);
         progressDialog.setCanceledOnTouchOutside(false);
-        
+
         vRefresh.postDelayed(new Runnable() {
-			@Override
-			public void run() {
-				// TODO Auto-generated method stub
-				vRefresh.performClick();
-			}
-		}, 500);
+            @Override
+            public void run() {
+                // TODO Auto-generated method stub
+                vRefresh.performClick();
+            }
+        }, 500);
     }
 
     @Override
@@ -127,51 +120,58 @@ public class SearchBleDeviceActivity extends BaseActivity {
         super.onPause();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (bleHelper != null) {
+            bleHelper.stopScan();
+        }
+    }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == BleHelper.REQCODE_OPEN_BT) {
-            
+
         }
     }
 
     private OnItemClickListener onItemClickListener = new OnItemClickListener() {
         @Override
         public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-        	stopScan();
-        	device = adapter.getItem(position);
-        	progressDialog.show();
-        	mHelper.login(device.getAddress(), loginCallback);
-        	
+            stopScan();
+            device = adapter.getItem(position);
+            progressDialog.show();
+            mHelper.login(device.getAddress(), loginCallback);
+
         }
     };
-	
-    
+
+
     private IResultCallback<BleNoxDeviceInfo> loginCallback = new IResultCallback<BleNoxDeviceInfo>() {
-		@Override
-		public void onResultCallback(final CallbackData<BleNoxDeviceInfo> cd) {
-			// TODO Auto-generated method stub
-			if(!ActivityUtil.isActivityAlive(mActivity)) {
-				return;
-			}
-			LogUtil.log(TAG+" loginCallback " + cd);
-			runOnUiThread(new Runnable() {
-				public void run() {
-					progressDialog.dismiss();
-					if(cd.isSuccess()) {
-						BleNoxDeviceInfo deviceInfo = cd.getResult();
-						MainActivity.deviceName = device.getDeviceName();
-						MainActivity.deviceId = deviceInfo.getDeviceID();
-						MainActivity.version = deviceInfo.getFirmwareVersion();
-						finish();
-					} else {
-						showErrTips(cd);
-					}
-				}
-			});
-		}
-	};
+        @Override
+        public void onResultCallback(final CallbackData<BleNoxDeviceInfo> cd) {
+            // TODO Auto-generated method stub
+            if (!ActivityUtil.isActivityAlive(mActivity)) {
+                return;
+            }
+            LogUtil.log(TAG + " loginCallback " + cd);
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    progressDialog.dismiss();
+                    if (cd.isSuccess()) {
+                        BleNoxDeviceInfo deviceInfo = cd.getResult();
+                        MainActivity.deviceName = device.getDeviceName();
+                        MainActivity.deviceId = deviceInfo.getDeviceID();
+                        MainActivity.version = deviceInfo.getFirmwareVersion();
+                        finish();
+                    } else {
+                        showErrTips(cd);
+                    }
+                }
+            });
+        }
+    };
 
 
     private void initRefreshView() {
@@ -188,150 +188,142 @@ public class SearchBleDeviceActivity extends BaseActivity {
 
     @Override
     public void onClick(View v) {
-    	super.onClick(v);
+        super.onClick(v);
         if (v == vRefresh) {
-        	
-        	if(mScanning){
-        		return;
-        	}
-        	
-        	if(mBluetoothAdapter != null && mBluetoothAdapter.isEnabled()){
-        		scanBleDevice();
-        	}else{
-        		Intent enabler = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-    			startActivityForResult(enabler, BleHelper.REQCODE_OPEN_BT);
-        	}
+
+            if (mScanning) {
+                return;
+            }
+
+            if (checkBluetoothPermission()) {
+                if (bleHelper.isBluetoothOpen()) {
+                    scanBleDevice();
+                } else {
+                    Intent enabler = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+                    startActivityForResult(enabler, BleHelper.REQCODE_OPEN_BT);
+                }
+            } else {
+                requestBluetoothPermissions();
+            }
         }
     }
-    
-    
-    private boolean scanBleDevice(){
-    	
-    	if(!checkPermission()) {
-    		return false;
-    	}
-    	
-		if (!mScanning) {
-            mScanning = true;
-    		initSearchView();
-    		adapter.clearData();
-            mHandler.postDelayed(stopScanTask, scanTime);
-            mBluetoothAdapter.startLeScan(mLeScanCallback);
+
+
+    private boolean scanBleDevice() {
+
+        if (!checkBluetoothPermission()) {
+            LogUtil.log(TAG + " scanBleDevice skipped because permission check failed");
+            requestBluetoothPermissions();
+            return false;
+        }
+
+        if (!mScanning) {
+            LogUtil.log(TAG + " scanBleDevice start");
+            bleHelper.scanBleDevice(scanCallback);
             return true;
         }
-		return false;
-	}
-    
-    
-    private static final int REQUEST_ACCESS_COARSE_LOCATION = 1;
-
-	private boolean checkPermission(){
-
-	    boolean grant = true;
-        if(Build.VERSION.SDK_INT>=23){
-            //判断是否有权限
-            if (ContextCompat.checkSelfPermission(this,
-                    Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-
-                grant = false;
-                LogUtil.log(TAG+" checkPermission not grant-------------");
-
-                //请求权限
-                ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},
-                        REQUEST_ACCESS_COARSE_LOCATION);
-
-                //向用户解释，为什么要申请该权限
-                if(ActivityCompat.shouldShowRequestPermissionRationale(this,
-                        Manifest.permission.ACCESS_COARSE_LOCATION)) {
-                    LogUtil.log(TAG+" checkPermission tips-------------");
-                    //Toast.makeText(DeviceListActivity.this,"shouldShowRequestPermissionRationale", Toast.LENGTH_SHORT).show();
-                }
-            }else{
-                LogUtil.log(TAG+" checkPermission ok-------------");
-            }
-        }else{
-            LogUtil.log(TAG+" checkPermission low system-------------");
-        }
-
-        return grant;
+        LogUtil.log(TAG + " scanBleDevice ignored because scan already running");
+        return false;
     }
 
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        // TODO Auto-generated method stub
-    	super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        LogUtil.log(TAG+" onRequestPermissionsResult permissions:" + Arrays.toString(permissions)+",grantResults:"+ Arrays.toString(grantResults));
-        if (requestCode == REQUEST_ACCESS_COARSE_LOCATION) {
-            if (permissions.length > 0 && permissions[0].equals(Manifest.permission.ACCESS_COARSE_LOCATION)
-                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                // 用户同意使用该权限
-            	scanBleDevice();
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // LogUtil.log(TAG+" onRequestPermissionsResult permissions:" + Arrays.toString(permissions)+",grantResults:"+ Arrays.toString(grantResults));
+        LogUtil.log(TAG + " onRequestPermissionsResult requestCode=" + requestCode + ", permissions=" + Arrays.toString(permissions) + ", grantResults=" + Arrays.toString(grantResults));
+        if (requestCode == REQUEST_BLUETOOTH_PERMISSIONS) {
+            boolean granted = true;
+            for (int i = 0; i < permissions.length; i++) {
+                if (grantResults[i] != PackageManager.PERMISSION_GRANTED) {
+                    granted = false;
+                    break;
+                }
+            }
+            if (granted) {
+                LogUtil.log(TAG + " onRequestPermissionsResult all permissions granted, retry scan");
+                scanBleDevice();
             } else {
-                // 用户不同意，向用户展示该权限作用
-                if (!ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.ACCESS_COARSE_LOCATION)) {
-                    //Toast.makeText(this, R.string.tips_permission, Toast.LENGTH_SHORT).show();
+                LogUtil.log(TAG + " onRequestPermissionsResult some permissions denied");
+                // User denied permissions; show rationale if needed.
+                for (String permission : permissions) {
+                    if (!ActivityCompat.shouldShowRequestPermissionRationale(this, permission)) {
+                        //Toast.makeText(this, R.string.tips_permission, Toast.LENGTH_SHORT).show();
+                        break;
+                    }
                 }
             }
         }
     }
-    
-    private final Runnable stopScanTask = new Runnable() {
-        @Override
-        public void run() {
-            stopScan();
-        }
-    };
-    
+
     public void stopScan() {
         if (mScanning) {
             mScanning = false;
-    		initRefreshView();
-            mHandler.removeCallbacks(stopScanTask);
-            //由于stopScan是延时后的操作，为避免断开或其他情况时把对象置空，所以以下2个对象都需要非空判断
-            if (mBluetoothAdapter != null && mLeScanCallback != null) {
-                mBluetoothAdapter.stopLeScan(mLeScanCallback);
+            initRefreshView();
+            if (bleHelper != null) {
+                bleHelper.stopScan();
             }
         }
     }
-    
-    
-    private final BluetoothAdapter.LeScanCallback mLeScanCallback = new BluetoothAdapter.LeScanCallback() {
+
+
+    private final IBleScanCallback scanCallback = new IBleScanCallback() {
         @Override
-        public void onLeScan(final BluetoothDevice device, int rssi, final byte[] scanRecord) {// Z1-140900000
-        	runOnUiThread(new Runnable() {
-				@Override
-				public void run() {
-					// TODO Auto-generated method stub
-					String modelName = device.getName();
-					if(modelName != null){
-						modelName = modelName.trim();
-					}
-					
-		            String deviceName = BleDeviceNameUtil.getBleDeviceName(0xff, scanRecord);
-		            if(deviceName != null){
-		            	deviceName = deviceName.trim();
-		            }
-		            
-//		            LogUtil.log(TAG+" onLeScan deviceName:" + deviceName);
-		            
-		            if(!TextUtils.isEmpty(modelName) && !TextUtils.isEmpty(deviceName) && deviceName.startsWith("SN21") && deviceName.length() == 13){
-		            	BleDevice ble = new BleDevice();
-		            	ble.setModelName(modelName);
-		            	ble.setAddress(device.getAddress());
-		            	ble.setDeviceName(deviceName);
-		            	ble.setDeviceId(deviceName);
-		            	adapter.addBleDevice(ble);
-		            }
-				}
-			});
+        public void onStartScan() {
+            mScanning = true;
+            initSearchView();
+            adapter.clearData();
+        }
+
+        @Override
+        public void onLeScan(final BluetoothDevice device, final int rssi, final byte[] scanRecord) {// Z1-140900000
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    // TODO Auto-generated method stub
+                    String modelName = device.getName();
+                    if (modelName != null) {
+                        modelName = modelName.trim();
+                    }
+
+                    String deviceName = BleDeviceNameUtil.getBleDeviceName(0xff, scanRecord);
+                    if (deviceName != null) {
+                        deviceName = deviceName.trim();
+                    }
+
+//                  LogUtil.log(TAG+" onLeScan deviceName:" + deviceName);
+                    boolean shouldAddDevice = false;
+                    if (!TextUtils.isEmpty(deviceName) && (deviceName.startsWith("SN21") || deviceName.startsWith("SN22")) && deviceName.length() == 13) {
+                        shouldAddDevice = true;
+                    } else if (!TextUtils.isEmpty(modelName) && (modelName.toUpperCase().startsWith("SN21") || modelName.toUpperCase().startsWith("SN22"))) {
+                        shouldAddDevice = true;
+                    } else if (!TextUtils.isEmpty(device.getAddress())) {
+                        shouldAddDevice = true;
+                    }
+
+                    if (shouldAddDevice) {
+                        BleDevice ble = new BleDevice();
+                        ble.setModelName(modelName);
+                        ble.setAddress(device.getAddress());
+                        ble.setDeviceName(deviceName);
+                        ble.setDeviceId(deviceName != null ? deviceName : device.getAddress());
+                        adapter.addBleDevice(ble);
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onStopScan() {
+            mScanning = false;
+            initRefreshView();
         }
     };
-    
+
 
     class BleAdapter extends BaseAdapter {
         private List<BleDevice> list = new ArrayList<BleDevice>();
-        
+
 
         class ViewHolder {
             TextView tvName;
@@ -398,17 +390,17 @@ public class SearchBleDeviceActivity extends BaseActivity {
             list.clear();
             notifyDataSetChanged();
         }
-        
+
         @Override
         public void notifyDataSetChanged() {
-        	// TODO Auto-generated method stub
-        	super.notifyDataSetChanged();
-        	if(getCount() > 0) {
-        		vLine.setVisibility(View.VISIBLE);
-        	}else {
-        		vLine.setVisibility(View.GONE);
-        	}
+            // TODO Auto-generated method stub
+            super.notifyDataSetChanged();
+            if (getCount() > 0) {
+                vLine.setVisibility(View.VISIBLE);
+            } else {
+                vLine.setVisibility(View.GONE);
+            }
         }
     }
-    
+
 }

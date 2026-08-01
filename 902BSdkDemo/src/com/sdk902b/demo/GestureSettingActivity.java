@@ -2,7 +2,6 @@ package com.sdk902b.demo;
 
 import java.util.List;
 
-import android.R.bool;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;

@@ -55,7 +55,7 @@ public class MainActivity extends BaseActivity {
 				// TODO Auto-generated method stub
 				copyAssetAndWrite("SN902B_20180509.1.24_release.MVA");
 			}
-		}).run();
+		}).start();
 		
 	}
 	
@@ -97,7 +97,7 @@ public class MainActivity extends BaseActivity {
 		upgradeDialog = new ProgressDialog(this);
 		upgradeDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);// 设置水平进度条
 		upgradeDialog.setMax(100);
-		upgradeDialog.setIcon(android.R.drawable.ic_dialog_info);
+//		upgradeDialog.setIcon(android.R.drawable.ic_dialog_info);
 		upgradeDialog.setTitle(R.string.fireware_update);
 		upgradeDialog.setMessage(getString(R.string.upgrading));
 		upgradeDialog.setCancelable(false);

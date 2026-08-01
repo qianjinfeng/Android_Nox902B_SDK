@@ -1,0 +1,12 @@
+.artifacts/
+.idea/
+*.iml
+902BSdkDemo/bin/
+902BSdkDemo/gen/
+902BSdkDemo/build/
+902BSdkDemo/build_out/
+*.apk
+*.idsig
+debug.keystore
+sources.txt
+d8_inputs.txt

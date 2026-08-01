@@ -5,15 +5,21 @@ import java.util.List;
 
 import com.sdk902b.demo.R;
 import com.sdk902b.demo.util.ActivityUtil;
+import com.sdk902b.demo.util.LogUtil;
 import com.sdk902b.demo.view.LoadingDialog;
 import com.sleepace.sdk.constant.StatusCode;
 import com.sleepace.sdk.manager.CallbackData;
 import com.sleepace.sdk.nox902b.Nox902BHelper;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.support.v4.app.ActivityCompat;
+import android.support.v4.content.ContextCompat;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -208,6 +214,52 @@ public class BaseActivity extends Activity implements OnClickListener {
     
     public interface MyOnTouchListener {
         public boolean onTouch(MotionEvent ev);
+    }
+
+    public static final int REQUEST_BLUETOOTH_PERMISSIONS = 1;
+
+    public boolean checkBluetoothPermission() {
+        if (Build.VERSION.SDK_INT >= 23) {
+            List<String> neededPermissions = new ArrayList<String>();
+            if (Build.VERSION.SDK_INT >= 31) {
+                neededPermissions.add(Manifest.permission.BLUETOOTH_SCAN);
+                neededPermissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+            } else {
+                neededPermissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            }
+
+            for (String permission : neededPermissions) {
+                if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public void requestBluetoothPermissions() {
+        if (Build.VERSION.SDK_INT >= 23) {
+            List<String> neededPermissions = new ArrayList<String>();
+            if (Build.VERSION.SDK_INT >= 31) {
+                neededPermissions.add(Manifest.permission.BLUETOOTH_SCAN);
+                neededPermissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+            } else {
+                neededPermissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            }
+
+            List<String> requestPermissions = new ArrayList<String>();
+            for (String permission : neededPermissions) {
+                if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions.add(permission);
+                }
+            }
+
+            if (!requestPermissions.isEmpty()) {
+                LogUtil.log(TAG + " requestPermissions=" + requestPermissions);
+                ActivityCompat.requestPermissions(this, requestPermissions.toArray(new String[0]),
+                        REQUEST_BLUETOOTH_PERMISSIONS);
+            }
+        }
     }
 }
 

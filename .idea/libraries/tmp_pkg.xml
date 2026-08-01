@@ -1,0 +1,10 @@
+<component name="libraryTable">
+  <library name="tmp_pkg">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/tmp_pkg/resources.zip!/" />
+      <root url="jar://$PROJECT_DIR$/tmp_pkg/classes.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

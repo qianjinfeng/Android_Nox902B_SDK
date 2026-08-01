@@ -1,0 +1,12 @@
+<component name="libraryTable">
+  <library name="libs2">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/902BSdkDemo/libs/noxcore.jar!/" />
+      <root url="jar://$PROJECT_DIR$/902BSdkDemo/libs/android-support-v4.jar!/" />
+      <root url="jar://$PROJECT_DIR$/902BSdkDemo/libs/nox902bsdk.jar!/" />
+      <root url="jar://$PROJECT_DIR$/902BSdkDemo/libs/sdkcore.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
