@@ -1,6 +1,14 @@
 .artifacts/
 .idea/
 *.iml
+.gradle/
+local.properties
+build/
+*/build/
+*_Decompiler.com/
+.classpath
+.project
+.settings/
 902BSdkDemo/bin/
 902BSdkDemo/gen/
 902BSdkDemo/build/
